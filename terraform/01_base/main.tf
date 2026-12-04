@@ -85,6 +85,9 @@ module "webapp" {
   web_subnet_id           = module.network.web_subnet_id
   app_subnet_id           = module.network.app_subnet_id
   spoke_vnet_id           = module.network.spoke_vnet_id
+  sql_server_fqdn         = module.database.sql_server_fqdn
+  sql_database_name       = module.database.sql_database_name
+
 }
 
 # =========================================================================

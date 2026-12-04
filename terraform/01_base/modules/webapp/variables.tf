@@ -22,3 +22,13 @@ variable "spoke_vnet_id" {
   type        = string
   description = "Het ID van het Dev Spoke VNet voor de Private DNS koppeling."
 }
+
+variable "sql_server_fqdn" {
+  type        = string
+  description = "De FQDN van de Azure SQL Server."
+}
+
+variable "sql_database_name" {
+  type        = string
+  description = "De naam van de Azure SQL Database."
+}

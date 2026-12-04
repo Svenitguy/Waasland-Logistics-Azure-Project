@@ -47,7 +47,9 @@ resource "azurerm_linux_web_app" "wlcs_portal" {
   }
 
   app_settings = {
-    "APP_ENVIRONMENT" = "WLCS-Logistics-Production-Sim"
+    "APP_ENVIRONMENT"   = "WLCS-Logistics-Production-Sim"
+    "SQL_SERVER_FQDN"   = var.sql_server_fqdn
+    "SQL_DATABASE_NAME" = var.sql_database_name
   }
 
   tags = {
