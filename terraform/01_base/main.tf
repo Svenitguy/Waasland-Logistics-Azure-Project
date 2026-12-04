@@ -15,6 +15,23 @@ module "network" {
 }
 
 # =========================================================================
+# 1B. SECURITY LAYER (Azure Key Vault via eigen module)
+# =========================================================================
+module "keyvault" {
+  source = "./modules/keyvault"
+
+  providers = {
+    azurerm.dev = azurerm.dev
+  }
+
+  location                = var.location
+  dev_resource_group_name = module.network.dev_resource_group_name
+  spoke_vnet_id           = module.network.spoke_vnet_id
+  app_subnet_id           = module.network.app_subnet_id
+  tenant_id               = var.tenant_id
+}
+
+# =========================================================================
 # 2. COMPUTE, STORAGE & BEDRIJFSAPPLICATIE (STORAGE via module)
 # =========================================================================
 module "storage" {
@@ -38,17 +55,17 @@ module "database" {
 
   # GECORRIGEERD: De AzAPI provider is nu expliciet doorgelust naar de child module
   providers = {
-    azurerm      = azurerm     # De standaard provider (Platform/OIDC Hub context)
-    azurerm.dev  = azurerm.dev # De specifieke Dev workload provider
-    azapi        = azapi       # Koppelt de geavanceerde Microsoft REST-API provider door
+    azurerm     = azurerm     # De standaard provider (Platform/OIDC Hub context)
+    azurerm.dev = azurerm.dev # De specifieke Dev workload provider
+    azapi       = azapi       # Koppelt de geavanceerde Microsoft REST-API provider door
   }
 
   # CAF & POLICY RESILIENCE FIX: Database wijkt uit naar België omdat Ierland/Amsterdam vol zitten
-  location                = "belgiumcentral" 
+  location                = "belgiumcentral"
   dev_resource_group_name = module.network.dev_resource_group_name
   tenant_id               = var.tenant_id
 
-  spoke_vnet_id           = module.network.spoke_vnet_id
-  app_subnet_id           = module.network.app_subnet_id
-  db_subnet_id            = module.network.db_subnet_id
+  spoke_vnet_id = module.network.spoke_vnet_id
+  app_subnet_id = module.network.app_subnet_id
+  db_subnet_id  = module.network.db_subnet_id
 }

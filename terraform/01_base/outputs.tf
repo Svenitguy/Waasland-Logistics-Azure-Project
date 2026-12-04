@@ -34,3 +34,8 @@ output "dev_resource_group_name" {
   value       = module.network.dev_resource_group_name # <-- Dit moet "dev_resource_group_name" zijn!
   description = "De Resource Group van de Dev workloads."
 }
+
+output "key_vault_name" {
+  value       = module.keyvault.key_vault_name
+  description = "De Key Vault naam voor koppeling met 02_addons."
+}

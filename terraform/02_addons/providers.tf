@@ -5,6 +5,10 @@ terraform {
       source  = "hashicorp/azurerm"
       version = "~> 5.7.0"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.6"
+    }
   }
 
   backend "azurerm" {
@@ -12,17 +16,32 @@ terraform {
     storage_account_name = "stwlcstfstateprod001"
     container_name       = "tfstate"
     key                  = "addons/terraform.tfstate"
-    use_oidc             = true # Verplicht voor jouw wachtwoordloze GitHub authenticatie
+    use_oidc             = true
   }
 }
 
+# Standaard provider voor de Centrale Hub (Bastion, Hub RG)
 provider "azurerm" {
   features {}
   use_oidc        = true
-  subscription_id = var.subscription_id_platform # <-- DYNAMISCH VIA REGINA/VARIABLE!
+  subscription_id = var.subscription_id_platform
 }
 
+# NIEUW: Specifieke provider-alias voor de Dev Workload (waar de VM komt)
+provider "azurerm" {
+  alias = "dev"
+  features {}
+  use_oidc        = true
+  subscription_id = var.subscription_id_dev
+}
+
+# VARIABLES
 variable "subscription_id_platform" {
   type        = string
-  description = "De Subscription ID voor de centrale Netwerkhub (Platform) meegegeven via GitHub Secrets"
+  description = "De Subscription ID voor de centrale Netwerkhub (Platform)"
+}
+
+variable "subscription_id_dev" {
+  type        = string
+  description = "De Subscription ID voor de Dev Workload (Logistics Dev)"
 }

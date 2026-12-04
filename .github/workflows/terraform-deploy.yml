@@ -121,7 +121,8 @@ jobs:
           terraform apply -auto-approve tfplan_base
 
   deploy_addons:
-    name: "4. Deploy Dure Addons (Bastion, etc.)"
+    name: "4. Deploy Dure Addons (Bastion & Jumpbox)"
+    needs: apply_base
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     env:
@@ -151,5 +152,6 @@ jobs:
           cd ./terraform/02_addons
           terraform init
           terraform plan -out=tfplan_addons \
-            -var "subscription_id_platform=${{ secrets.AZURE_SUBSCRIPTION_PLATFORM }}"
+            -var "subscription_id_platform=${{ secrets.AZURE_SUBSCRIPTION_PLATFORM }}" \
+            -var "subscription_id_dev=${{ secrets.AZURE_SUBSCRIPTION_DEV }}"
           terraform apply -auto-approve tfplan_addons
