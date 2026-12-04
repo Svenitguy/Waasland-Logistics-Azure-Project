@@ -44,16 +44,14 @@ Voor de simulatie van 150 medewerkers is een geautomatiseerde DevOps-workaround 
 ┌────────────────────────────────────────────────────────────────────────┐
 │                          Logistics Spoke VNet                          │ (10.1.0.0/20)
 │                                                                        │
-│  ├── [WEB] Web-Subnet (10.1.1.0/24)                                    │
+│  ├── [WEB] Web-Subnet (10.1.1.0/24) [VNet Integration]                 │
+│  │    └──► [app-wlcs-portaal-dev] (Python Flask App Service)           │
 │  │                                                                     │
 │  ├── [APP] App-Subnet (10.1.2.0/24)                                    │
 │  │    │                                                                │
-│  │    ├──► [pe-st-logistics-file-dev] ──► (Private Link) ──► Storage   │
-│  │    └──► [pe-kv-logistics-dev-001]  ──► (Private Link) ──► Key Vault │
-│  │                                                                     │
-│  └── [DB]  DB-Subnet (10.1.3.0/24) [NSG: Alleen poort 1433 Inbound]    │
-│       │                                                                │
-│       └──► [pe-sql-logistics-dev-001] ──► (Private Link) ──► Azure SQL │
+│  │    ├──► [pe-st-logistics-file-dev]   ──► (Private Link) ──► Storage │
+│  │    ├──► [pe-kv-logistics-dev-001]    ──► (Private Link) ──► KeyVault│
+│  │    └──► [pe-app-wlcs-portaal-dev]    ──► (Private Link) ──► Web App │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -73,6 +71,9 @@ Toegang tot de bedrijfskritische KMO-data is op vier verschillende lagen beveili
 | **`modules/storage`** | Azure File Share (SMB) | `default_action = "Deny"` + Private Endpoint | `privatelink.file.core.windows.net` | TLS 1.2 Handshake + Geen publieke endpoints toegestaan. |
 | **`modules/keyvault`** | Azure Key Vault | Premium Firewall + Private Endpoint | `privatelink.vaultcore.azure.net` | Centraal geheimbeheer voor database credentials en tokens. |
 | **`modules/database`** | Azure SQL (Serverless) | Firewall bypass 'Off' + Private Endpoint | `privatelink.database.windows.net` | **Auto-Pause geactiveerd:** database schakelt uit bij inactiviteit (FinOps). |
+| **`modules/webapp`** | Azure App Service (B1) | `public_network_access = false` + VNet Integration & Private Endpoint | `privatelink.azurewebsites.net` | **Managed Identity:** wachtwoordloze authenticatie & geforceerde HTTPS (TLS 1.2). |
+| **`modules/monitoring`** | Log Analytics & Budget Alert | Platform Hub RBAC & Audit Logs | N.v.t. (Centrale Platform Workspace) | **FinOps & Auditing:** 30 dagen logretentie (gratis tier) & 80% maandbudget-alarm. |
+
 
 ### 🛠️ Infrastructuur-Veerkracht (CAF Overbrugging)
 Tijdens de uitrol via de GitHub CI/CD pipeline stuitte de AzureRM provider op regionale restricties in de primaire regio's (`westeurope` / `northeurope`) wegens Azure compute/vCore schaarste. De architectuur heeft hierop automatisch geanticipeerd door de database-workload flexibel te alloceren in `belgiumcentral`. Dit bewijst de hoge mate van *Policy Resilience* en flexibiliteit in de Terraform code-opzet.

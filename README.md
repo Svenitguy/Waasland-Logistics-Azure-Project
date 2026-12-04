@@ -6,8 +6,8 @@ Welkom bij het cloud-infrastructuurproject voor **Waasland Logistics & Cloud Ser
 - [x] **Fase 1: Governance & Fundering** (Voltooid)
 - [x] **Fase 2: Core Netwerkinfrastructuur (Hub-Spoke)** (Voltooid)
 - [x] **Fase 3: Secure Cloud Storage, Key Vault & Database Layer** (Voltooid)
-- [x] **Fase 4: Compute / Virtual Machines Layer & Azure Bastion** (Bastion & Jumpbox VM Voltooid Web App in voorbereiding)
-- [ ] **Fase 5: WAF Optimalisatie (Central Monitoring, Log Analytics & Budget Alerts)**
+- [x] **Fase 4: Compute, Azure Bastion & Intern Logistiek Webportaal** (Voltooid)
+- [x] **Fase 5: WAF Optimalisatie (Central Monitoring, Log Analytics & Budget Alerts)** (Voltooid)
 
 ---
 
@@ -82,12 +82,14 @@ terraform/
 ├── 01_base/
 │   ├── main.tf (Aansturing core modules)
 │   └── modules/
-│       ├── network/  (Hub-Spoke vnet, subnets en NSG's)
-│       ├── keyvault/ (Geheimenbeheer & encryptiesleutels)
-│       ├── storage/  (Blob/File Storage & Private Endpoints)
-│       └── database/ (Serverless SQL Database & AzAPI REST-koppelingen)
+│       ├── network/    (Hub-Spoke vnet, subnets en NSG's)
+│       ├── keyvault/   (Geheimenbeheer & encryptiesleutels)
+│       ├── storage/    (Blob/File Storage & Private Endpoints)
+│       ├── database/   (Serverless SQL Database & AzAPI REST-koppelingen)
+│       ├── webapp/     (Intern Logistiek Webportaal & VNet Integration)
+│       └── monitoring/ (Centrale Log Analytics & FinOps Budget Alerts)
 └── 02_addons/
-    └── main.tf (On-demand Azure Bastion management schil)
+    └── main.tf (On-demand Azure Bastion & Windows Jumpbox VM)
 ```
 
 ### 🔒 Modulaire Componenten & Zero-Trust Isolatie (WAF Security)
@@ -132,7 +134,7 @@ Elke commit ondergaat een automatische kwetsbaarheidsscan op de IaC-code met **T
 
 ![GitHub Actions & Trivy Security Scan](docs/screenshots/12-fase2-trivy-security-scan.PNG)
 
-*Opmerking: Gevoelige Azure Subscription ID's, Tenant ID's unions en object-parameters zijn op alle screenshots onleesbaar gemaakt conform cloud security best practices.*
+*Opmerking: Gevoelige Azure Subscription ID's, Tenant ID's en object-parameters zijn op alle screenshots onleesbaar gemaakt conform cloud security best practices.*
 
 ---
 
