@@ -69,3 +69,39 @@ module "database" {
   app_subnet_id = module.network.app_subnet_id
   db_subnet_id  = module.network.db_subnet_id
 }
+
+# =========================================================================
+# FASE 4: LOGISTIEK WEBPORTAAL (AZURE APP SERVICE MET PRIVATE ENDPOINT)
+# =========================================================================
+module "webapp" {
+  source = "./modules/webapp"
+
+  providers = {
+    azurerm.dev = azurerm.dev
+  }
+
+  location                = var.location
+  dev_resource_group_name = module.network.dev_resource_group_name
+  web_subnet_id           = module.network.web_subnet_id
+  app_subnet_id           = module.network.app_subnet_id
+  spoke_vnet_id           = module.network.spoke_vnet_id
+}
+
+# =========================================================================
+# FASE 5: CENTRALE MONITORING, SECURITY LOGGING & FINOPS BUDGET (WAF)
+# =========================================================================
+module "monitoring" {
+  source = "./modules/monitoring"
+
+  providers = {
+    azurerm.hub = azurerm
+    azurerm.dev = azurerm.dev
+  }
+
+  location                = var.location
+  hub_resource_group_name = module.network.hub_rg_name
+  subscription_id_dev     = var.subscription_id_dev
+  key_vault_id            = module.keyvault.key_vault_id
+  web_app_id              = module.webapp.web_app_id
+  alert_email             = "sven.velleman@svenitguy.be"
+}

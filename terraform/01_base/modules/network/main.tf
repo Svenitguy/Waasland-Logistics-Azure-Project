@@ -97,6 +97,15 @@ resource "azurerm_subnet" "snet_web" {
   resource_group_name  = azurerm_resource_group.rg_dev.name
   virtual_network_name = azurerm_virtual_network.vnet_spoke_dev.name
   address_prefixes     = ["10.1.1.0/24"]
+
+  delegation {
+    name = "delegation-appservice"
+
+    service_delegation {
+      name    = "Microsoft.Web/serverFarms"
+      actions = ["Microsoft.Network/virtualNetworks/subnets/action"]
+    }
+  }
 }
 
 resource "azurerm_subnet" "snet_app" {
@@ -143,7 +152,7 @@ resource "azurerm_network_security_group" "nsg_db" {
     protocol                   = "Tcp"
     source_port_range          = "*"
     destination_port_range     = "1433"
-    source_address_prefix      = "10.1.2.0/24"
+    source_address_prefixes    = ["10.1.1.0/24", "10.1.2.0/24"]
     destination_address_prefix = "10.1.3.0/24"
   }
 

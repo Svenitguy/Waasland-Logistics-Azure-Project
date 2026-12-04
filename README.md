@@ -133,3 +133,28 @@ Elke commit ondergaat een automatische kwetsbaarheidsscan op de IaC-code met **T
 ![GitHub Actions & Trivy Security Scan](docs/screenshots/12-fase2-trivy-security-scan.PNG)
 
 *Opmerking: Gevoelige Azure Subscription ID's, Tenant ID's unions en object-parameters zijn op alle screenshots onleesbaar gemaakt conform cloud security best practices.*
+
+---
+
+## 🖥️ Fase 4: Compute, Azure Bastion & Intern Logistiek Webportaal
+In deze fase is de applicatie- en beheerlaag gerealiseerd volgens het **Zero Trust**-principe (geen publieke IP-adressen op servers of webapplicaties):
+
+* **On-Demand Azure Bastion & Windows Jumpbox (`02_addons`):** Een geïsoleerde beheerserver (`vm-wlcs-mgmt01`) in het applicatiesubnet, uitsluitend bereikbaar via Azure Bastion.
+* **Intern Logistiek Webportaal (`modules/webapp`):** Een Python/Flask webapplicatie op Azure App Service (`B1`) met **VNet Integration** (`snet-logistics-web-dev`), **System-Assigned Managed Identity** en een **Private Endpoint** (`privatelink.azurewebsites.net`).
+
+![Azure Bastion & Jumpbox VM](docs/screenshots/29-fase4-jumpbox-vm-overview.PNG)
+![Bastion Remote Desktop Sessie](docs/screenshots/30-fase4-bastion-rdp-session.PNG)
+![Logistiek Webportaal Private Endpoint](docs/screenshots/31-fase4-webapp-private-endpoint.PNG)
+![Intern WLCS Portaal via Jumpbox](docs/screenshots/32-fase4-wlcs-portal-live.PNG)
+
+---
+
+## 📊 Fase 5: Centrale Monitoring, Security Auditing & FinOps (WAF)
+Om volledig te voldoen aan de WAF-pijlers **Operational Excellence**, **Security** en **Cost Optimization**, is een centraal controlecentrum ingericht (`modules/monitoring`):
+
+* **Centrale Log Analytics Workspace (`log-wlcs-platform-prod-001`):** Verzamelt diagnostische logs en audit-events vanuit Key Vault en App Service in de centrale Platform-subscription.
+* **Geautomatiseerde FinOps Budget Alert:** Bewaakt maandelijks het verbruik op de Dev-subscription en stuurt proactieve waarschuwingen bij 80% drempelwaarde.
+
+![Centrale Log Analytics Workspace](docs/screenshots/33-fase5-log-analytics-workspace.PNG)
+![Diagnostic Settings Koppeling](docs/screenshots/34-fase5-diagnostic-settings.PNG)
+![FinOps Maandelijks Budget Alert](docs/screenshots/35-fase5-finops-budget-alert.PNG)
