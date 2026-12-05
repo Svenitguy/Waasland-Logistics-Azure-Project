@@ -1,4 +1,4 @@
-name: "WLCS - Azure Enterprise Infrastructure Destroy"
+name: "WLCS - 2. Destroy Addons Only (02_addons: Bastion & VM)"
 
 on:
   workflow_dispatch: # Behoudt de grote handmatige startknop in de GitHub Actions UI!

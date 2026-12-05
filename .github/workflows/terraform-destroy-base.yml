@@ -1,4 +1,4 @@
-name: "WLCS - Azure Base Infrastructure Destroy"
+name: "WLCS - 3. Destroy Core Base Only (01_base)"
 
 on:
   workflow_dispatch: 

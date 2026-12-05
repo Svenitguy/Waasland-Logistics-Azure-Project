@@ -46,7 +46,7 @@ Voor een realistische simulatie zijn **150 unieke Belgische medewerkers** via ee
 ---
 
 ## Azure Policy & Cloud Governance (WAF Security)
-Om wildgroei aan resources te voorkomen en kosten helder te alloceren, is er op het niveau van de `WLCS-Root-MG` een strikt governance-beleid afgedwongen met Azure Policy (Deny effect op locaties en verplichte tagging voor `Environment`, `Project` en `Owner`).
+Om wildgroei aan resources te voorkomen en kosten helder te alloceren, is er op het niveau van de `WLCS-Root-MG` een strikt governance-beleid afgedwongen met Azure Policy (Deny effect op locaties en verplichte tagging voor `Environment`, `Project` en `Owner`). Daarnaast is het officiële **ISO 27001 Regulatory Compliance Initiative** (`WLCS - Europese ISO27001 Baseline`) toegewezen om beveiligings- en auditstandaarden continu te bewaken.
 
 ![WLCS Azure Policy Overzicht](docs/screenshots/04-fase1-policy-assignments.PNG)
 ![WLCS Compliance Dashboard](docs/screenshots/05-fase1-compliance-dashboard.PNG)

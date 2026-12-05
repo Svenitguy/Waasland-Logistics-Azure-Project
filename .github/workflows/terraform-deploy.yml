@@ -1,4 +1,4 @@
-name: "WLCS - Azure Enterprise Infrastructure Deployment"
+name: "WLCS - 1. Deploy Full Infrastructure (01_base + 02_addons)"
 
 on:
   push:
