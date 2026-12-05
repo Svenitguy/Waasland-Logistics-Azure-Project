@@ -35,7 +35,7 @@ provider "azurerm" {
 
 # 2. AzureRM Provider Alias voor Development Workloads
 provider "azurerm" {
-  alias                           = "dev"
+  alias = "dev"
   features {
     key_vault {
       purge_soft_delete_on_destroy    = true
@@ -49,6 +49,6 @@ provider "azurerm" {
 
 # 3. AzAPI Provider (Gekoppeld aan je Dev Subscription via OIDC)
 provider "azapi" {
-  subscription_id                 = var.subscription_id_dev
-  use_oidc                        = true
+  subscription_id = var.subscription_id_dev
+  use_oidc        = true
 }

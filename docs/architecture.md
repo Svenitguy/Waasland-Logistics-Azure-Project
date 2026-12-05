@@ -23,56 +23,60 @@ Voor de simulatie van 150 medewerkers is een geautomatiseerde DevOps-workaround 
 
 ---
 
-## 3. Netwerk Architectuur (Hub-Spoke Topologie)
+## 3. Geavanceerde Netwerk- & Data-Architectuur (Hub-Spoke Topologie)
 
 ```text
-[ Central Internet / On-Prem ]
-│
-▼
-┌───────────────────┐
-│  Platform Hub VNet│ (10.0.0.0/20)
-│  - GatewaySubnet  │
-│  - FirewallSubnet │
-└─────────┬─────────┘
-          ▲
-          │ (Bidirectionele VNet Peering)
-          ▼
+[ Central Internet / GitHub Actions ]
+                 │
+                 ▼ (OIDC Authenticated Pipeline)
 ┌────────────────────────────────────────┐
-│         Logistics Spoke VNet           │ (10.1.0.0/20)
-│  - Web-Subnet     (10.1.1.0/24)        │
-│  - App-Subnet     (10.1.2.0/24)        │ ──┐ (Private Connection)
-│  - DB-Subnet 🔒   (10.1.3.0/24)        │   │
-└────────────────────────────────────────┘   ▼
-                                       ┌──────────────────────────────┐
-                                       │    Private Endpoint Layer    │
-                                       │  [pe-st-logistics-file-dev]  │
-                                       └─────────────┬────────────────┘
-                                                     │ (Microsoft Backbone)
-                                                     ▼
-                                       ┌──────────────────────────────┐
-                                       │    Secure Azure Storage      │
-                                       │  [stwlcslogisticsdev...]     │
-                                       └──────────────────────────────┘
+│             Platform Hub VNet          │ (10.0.0.0/20)
+│ - GatewaySubnet                        │
+│ - FirewallSubnet                       │
+│ - Private DNS Zones:                   │
+│   ├── privatelink.file.core.windows.net│
+│   ├── privatelink.vaultcore.azure.net  │
+│   └── privatelink.database.windows.net │
+└──────────────────┬─────────────────────┘
+                   ▲
+                   │ (Bidirectionele VNet Peering)
+                   ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│                          Logistics Spoke VNet                          │ (10.1.0.0/20)
+│                                                                        │
+│  ├── [WEB] Web-Subnet (10.1.1.0/24) [VNet Integration]                 │
+│  │    └──► [app-wlcs-portaal-dev] (Python Flask App Service)           │
+│  │                                                                     │
+│  ├── [APP] App-Subnet (10.1.2.0/24)                                    │
+│  │    │                                                                │
+│  │    ├──► [pe-st-logistics-file-dev]   ──► (Private Link) ──► Storage │
+│  │    ├──► [pe-kv-logistics-dev-001]    ──► (Private Link) ──► KeyVault│
+│  │    └──► [pe-app-wlcs-portaal-dev]    ──► (Private Link) ──► Web App │
+└────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 🛰️ Netwerksegmentatie & Terraform Modules
-*   **Hub VNet (`vnet-wlcs-hub-prod-001`)**: Range `10.0.0.0/20`. Gereserveerd voor transitdiensten.
+### 🛰️ Netwerksegmentatie & Micro-segmentatie (NSG Rules)
+*   **Hub VNet (`vnet-wlcs-hub-prod-001`)**: Range `10.0.0.0/20`. Centraal transitnetwerk. Huisvest de gedeelde Private DNS-zones om wildgroei en dubbele DNS-kosten te voorkomen (CAF Enterprise Best Practice).
 *   **Spoke VNet (`vnet-wlcs-logistics-dev-001`)**: Range `10.1.0.0/20`.
-    *   *Micro-segmentatie (NSG)*: Het database-subnet (`10.1.3.0/24`) blokkeert via een NSG (`nsg-logistics-db-dev`) al het inkomend verkeer (`Deny-All-Other-Inbound`), met uitzondering van MS SQL-verkeer (poort 1433) afkomstig van het applicatiesubnet.
+    *   *Micro-segmentatie (WAF Security):* Het database-subnet (`10.1.3.0/24`) is hermetisch afgesloten via de Network Security Group `nsg-logistics-db-dev`. Alle inkomend verkeer van buitenaf wordt geblokkeerd (`Deny-All-Other-Inbound`), behalve expliciet TDS-verkeer (Poort 1433) dat afkomstig is uit de IP-range van het applicatie-subnet (`10.1.2.0/24`).
 
 ---
 
-## 4. Gecentraliseerde & Beveiligde Opslag Architectuur (WAF Security)
+## 4. Enterprise Protection Matrix (Data & Security Layer)
 
-Binnen Fase 3 is een ontkoppelde opslaginfrastructuur gerealiseerd via de Terraform-module `modules/storage`. Deze is specifiek ontworpen voor de veilige opslag van logistieke documenten (vrachtbrieven en pakbonnen).
+Toegang tot de bedrijfskritische KMO-data is op vier verschillende lagen beveiligd conform het **Zero Trust**-principe van het Well-Architected Framework:
 
-### 🔒 Enterprise Protection Matrix
-Toegang tot de data is op vier lagen gecodeerd en beveiligd conform de **Zero Trust**-architectuur van het Well-Architected Framework:
+| Resource | Service Type | Netwerkbeveiliging | DNS Koppeling | WAF Optimalisatie |
+| :--- | :--- | :--- | :--- | :--- |
+| **`modules/storage`** | Azure File Share (SMB) | `default_action = "Deny"` + Private Endpoint | `privatelink.file.core.windows.net` | TLS 1.2 Handshake + Geen publieke endpoints toegestaan. |
+| **`modules/keyvault`** | Azure Key Vault | Premium Firewall + Private Endpoint | `privatelink.vaultcore.azure.net` | Centraal geheimbeheer voor database credentials en tokens. |
+| **`modules/database`** | Azure SQL (Serverless) | Firewall bypass 'Off' + Private Endpoint | `privatelink.database.windows.net` | **Auto-Pause geactiveerd:** database schakelt uit bij inactiviteit (FinOps). |
+| **`modules/webapp`** | Azure App Service (B1) | `public_network_access = false` + VNet Integration & Private Endpoint | `privatelink.azurewebsites.net` | **Managed Identity:** wachtwoordloze authenticatie & geforceerde HTTPS (TLS 1.2). |
+| **`modules/monitoring`** | Log Analytics & Budget Alert | Platform Hub RBAC & Audit Logs | N.v.t. (Centrale Platform Workspace) | **FinOps & Auditing:** 30 dagen logretentie (gratis tier) & 80% maandbudget-alarm. |
 
-1. **Storage Compartimentering:** Het Azure Storage Account is geconfigureerd met `Standard_LRS` voor kostenefficiënte lokale redundantie. TLS 1.2 is hard afgedwongen en `allow_nested_items_to_be_public` staat op `false`.
-2. **Netwerk Firewall Isolation:** De `network_rules` zijn ingesteld op `default_action = "Deny"`. Alleen vertrouwde Microsoft-services hebben een bypass. De publieke data-ingang is hiermee volledig gesloten.
-3. **Private Endpoint Inrichting:** Er is een **Azure Private Endpoint** (`pe-st-logistics-file-dev-001`) geplaatst binnen het applicatiesubnet (`10.1.2.0/24`). Verkeer van de applicatieservers naar de fileshare verloopt via een intern IP-adres binnen het VNet. De data reist uitsluitend over de private backbone van Microsoft en omzeilt het openbare internet.
-4. **Private DNS Resolutie:** Er is een centrale **Private DNS Zone** (`privatelink.file.core.windows.net`) uitgerold in de platform-laag en via een `virtual_network_link` gekoppeld aan het Spoke VNet. Dit garandeert dat interne applicatieaanroepen naar de storage URL automatisch en naadloos worden omgezet naar het private IP-adres van het endpoint.
+
+### 🛠️ Infrastructuur-Veerkracht (CAF Overbrugging)
+Tijdens de uitrol via de GitHub CI/CD pipeline stuitte de AzureRM provider op regionale restricties in de primaire regio's (`westeurope` / `northeurope`) wegens Azure compute/vCore schaarste. De architectuur heeft hierop automatisch geanticipeerd door de database-workload flexibel te alloceren in `belgiumcentral`. Dit bewijst de hoge mate van *Policy Resilience* en flexibiliteit in de Terraform code-opzet.
 
 ---
 

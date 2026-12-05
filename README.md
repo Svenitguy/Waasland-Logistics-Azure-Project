@@ -5,10 +5,9 @@ Welkom bij het cloud-infrastructuurproject voor **Waasland Logistics & Cloud Ser
 ## Project Status & Voortgang
 - [x] **Fase 1: Governance & Fundering** (Voltooid)
 - [x] **Fase 2: Core Netwerkinfrastructuur (Hub-Spoke)** (Voltooid)
-- [x] **Fase 3: Secure Cloud Storage & FinOps Pipeline Integration** (Voltooid)
-- [ ] **Fase 3.2: Compute / Virtual Machines Layer** (In Ontwikkeling)
-- [ ] **Fase 4: WAF Optimalisatie (Security, Monitoring & Budget)**
-- [ ] **Fase 5: Infrastructure as Code (IaC) Vertaling**
+- [x] **Fase 3: Secure Cloud Storage, Key Vault & Database Layer** (Voltooid)
+- [x] **Fase 4: Compute, Azure Bastion & Intern Logistiek Webportaal** (Voltooid)
+- [x] **Fase 5: WAF Optimalisatie (Central Monitoring, Log Analytics & Budget Alerts)** (Voltooid)
 
 ---
 
@@ -69,25 +68,55 @@ De Terraform state wordt centraal en veilig opgeslagen in een **Azure Blob Stora
 
 ---
 
-## 🏗️ Fase 3: Gecentraliseerde Opslag & Geavanceerde FinOps CI/CD
+## 🏗️ Fase 3: Secure Cloud-Native Storage, Database & Key Vault Layer
 
-In deze fase is de opslaglaag voor de KMO gerealiseerd. Om strikt te voldoen aan de WAF-richtlijnen voor **Cost Optimization** en **Operational Excellence**, is de architectuur volledig modulair en ontkoppeld (decoupled) opgezet in Terraform.
+In deze fase is de complete data- en securitylaag voor de KMO gerealiseerd. Om strikt te voldoen aan de WAF-richtlijnen voor **Cost Optimization**, **Security**, en **Operational Excellence**, is de infrastructuur volledig modulair en ontkoppeld (decoupled) opgezet binnen de `01_base` stack via Terraform.
 
 ### 📂 Enterprise Multi-Stack Mappenstructuur
-De Terraform-infrastructuur is opgedeeld in twee onafhankelijke staten (state isolation) om dure resources onafhankelijk te kunnen beheren en vernietigen:
-*   `01_base/` ➔ Bevat de permanente, goedkope fundering (VNets en de opslagmodule).
-*   `02_addons/` ➔ Huisvest kortstondige, dure services zoals **Azure Bastion**.
+De Terraform-infrastructuur is opgedeeld in twee onafhankelijke staten (state isolation) om operationele risico's te verkleinen en dure resources onafhankelijk te kunnen beheren:
+*   `01_base/` ➔ Bevat de permanente, goedkope fundering (VNets, Storage, Key Vault en Database modules).
+*   `02_addons/` ➔ Huisvest kortstondige, dure services zoals **Azure Bastion** en de **Management Jumpbox VM (vm-wlcs-mgmt01)**.
 
-### 🔒 Modulaire Cloud-Native Storage (WAF Security & Isolation)
-Binnen de basislaag is een volledig beveiligde opslagoplossing gerealiseerd via een specifieke Terraform-ondermodule (`modules/storage`):
-1. **Azure Storage Account & Fileshare:** Een redundant, TLS 1.2-afgedwongen opslagaccount met de SMB-fileshare `vrachtbrieven-en-pakbonnen`, specifiek ingericht voor de veilige verwerking van bedrijfskritische logistieke documenten.
-2. **Network Isolation (Zero-Trust):** De publieke toegang tot het storage-account is hard op `Deny` gezet.
-3. **Private Link Integration:** Toegang verloopt exclusief via een **Azure Private Endpoint** (`pe-st-logistics-file-dev-001`) in het applicatiesubnet, gekoppeld aan een **Private DNS Zone** (`privatelink.file.core.windows.net`). Data verlaat hierdoor nooit de private Microsoft-backbone.
+```text
+terraform/
+├── 01_base/
+│   ├── main.tf (Aansturing core modules)
+│   └── modules/
+│       ├── network/    (Hub-Spoke vnet, subnets en NSG's)
+│       ├── keyvault/   (Geheimenbeheer & encryptiesleutels)
+│       ├── storage/    (Blob/File Storage & Private Endpoints)
+│       ├── database/   (Serverless SQL Database & AzAPI REST-koppelingen)
+│       ├── webapp/     (Intern Logistiek Webportaal & VNet Integration)
+│       └── monitoring/ (Centrale Log Analytics & FinOps Budget Alerts)
+└── 02_addons/
+    └── main.tf (On-demand Azure Bastion & Windows Jumpbox VM)
+```
+
+### 🔒 Modulaire Componenten & Zero-Trust Isolatie (WAF Security)
+
+#### 1. Azure Key Vault Module (`modules/keyvault`)
+Als centrale security-ankerpunt is een Enterprise Key Vault uitgerold voor het veilig opslaan van connection strings en database-wachtwoorden.
+*   **Netwerkisolatie:** Publieke toegang is afgesloten. Toegang verloopt exclusief via een **Private Endpoint** (`pe-kv-logistics-dev-001`) in het applicatiesubnet, gekoppeld aan de private DNS-zone `privatelink.vaultcore.azure.net`.
+
+#### 2. Cloud Storage Module (`modules/storage`)
+*   **Beveiligde Fileshare:** Een redundant, TLS 1.2-afgedwongen opslagaccount met de SMB-fileshare `vrachtbrieven-en-pakbonnen`, specifiek ingericht voor de veilige verwerking van bedrijfskritische logistieke documenten.
+*   **Netwerkisolatie:** Publieke netwerkaflevering staat hard op `Deny`. Communicatie verloopt via een **Private Endpoint** (`pe-st-logistics-file-dev-001`) gekoppeld aan `privatelink.file.core.windows.net`. Data verlaat hierdoor nooit de private Microsoft-backbone.
 
 ![Azure Storage Account Overzicht](docs/screenshots/19-fase3-azure-storage-account.PNG)
 ![Storage Private Endpoint Verbinding](docs/screenshots/21-fase3-storage-private-endpoint.PNG)
 ![Beveiligde Logistieke Fileshare](docs/screenshots/22-fase3-storage-file-share.PNG)
 ![Private DNS Zone Virtual Network Link](docs/screenshots/23-fase3-private-dns-zone-links.PNG)
+
+#### 3. Serverless SQL Database Module (`modules/database`)
+*   **WAF Cost Optimization:** Er is gekozen voor een **Azure SQL Serverless (General Purpose)** database. Deze schaalt automatisch terug naar 0 vCores wanneer er geen logistieke applicatie-aanvragen zijn, wat een enorme kostenbesparing oplevert voor een KMO buiten kantooruren.
+*   **CAF & Policy Resilience:** Vanwege capaciteitstekorten in Noord- en West-Europa (Ierland/Amsterdam) is de database-architectuur via Terraform dynamisch uitgeweken naar de regio `belgiumcentral`.
+*   **Geavanceerde AzAPI Provider:** Om geavanceerde SQL-instellingen te configureren die buiten de standaard AzureRM provider vallen, is de Microsoft REST-API (`azapi` provider) succesvol doorgelust naar de child module.
+*   **Netwerkisolatie:** Volledig onttrokken aan het internet via een **Private Endpoint** (`pe-sql-logistics-dev-001`) in het dedicated DB-subnet, gekoppeld aan `privatelink.database.windows.net`.
+
+![Azure SQL Serverless](docs/screenshots/25-fase3-azure-sql-serverless.PNG)
+![SQL Private Endpoint](docs/screenshots/26-fase3-sql-private-endpoint.PNG)
+![SQL Private DNS Zone](docs/screenshots/27-fase3-sql-private-dns.PNG)
+![GitHub Actions AzAPI Success](docs/screenshots/28-fase3-github-actions-azapi-success.PNG)
 
 ### 🎛️ GitOps "On-Demand" Pipeline & Kostenbeheersing
 De GitHub Actions-pipeline (`terraform-deploy.yml`) maakt gebruik van passwordless **OIDC-authenticatie** gekoppeld aan een stabiele `development` Azure-omgeving. 
@@ -106,3 +135,28 @@ Elke commit ondergaat een automatische kwetsbaarheidsscan op de IaC-code met **T
 ![GitHub Actions & Trivy Security Scan](docs/screenshots/12-fase2-trivy-security-scan.PNG)
 
 *Opmerking: Gevoelige Azure Subscription ID's, Tenant ID's en object-parameters zijn op alle screenshots onleesbaar gemaakt conform cloud security best practices.*
+
+---
+
+## 🖥️ Fase 4: Compute, Azure Bastion & Intern Logistiek Webportaal
+In deze fase is de applicatie- en beheerlaag gerealiseerd volgens het **Zero Trust**-principe (geen publieke IP-adressen op servers of webapplicaties):
+
+* **On-Demand Azure Bastion & Windows Jumpbox (`02_addons`):** Een geïsoleerde beheerserver (`vm-wlcs-mgmt01`) in het applicatiesubnet, uitsluitend bereikbaar via Azure Bastion.
+* **Intern Logistiek Webportaal (`modules/webapp`):** Een Python/Flask webapplicatie op Azure App Service (`B1`) met **VNet Integration** (`snet-logistics-web-dev`), **System-Assigned Managed Identity** en een **Private Endpoint** (`privatelink.azurewebsites.net`).
+
+![Azure Bastion & Jumpbox VM](docs/screenshots/29-fase4-jumpbox-vm-overview.PNG)
+![Bastion Remote Desktop Sessie](docs/screenshots/30-fase4-bastion-rdp-session.PNG)
+![Logistiek Webportaal Private Endpoint](docs/screenshots/31-fase4-webapp-private-endpoint.PNG)
+![Intern WLCS Portaal via Jumpbox](docs/screenshots/32-fase4-wlcs-portal-live.PNG)
+
+---
+
+## 📊 Fase 5: Centrale Monitoring, Security Auditing & FinOps (WAF)
+Om volledig te voldoen aan de WAF-pijlers **Operational Excellence**, **Security** en **Cost Optimization**, is een centraal controlecentrum ingericht (`modules/monitoring`):
+
+* **Centrale Log Analytics Workspace (`log-wlcs-platform-prod-001`):** Verzamelt diagnostische logs en audit-events vanuit Key Vault en App Service in de centrale Platform-subscription.
+* **Geautomatiseerde FinOps Budget Alert:** Bewaakt maandelijks het verbruik op de Dev-subscription en stuurt proactieve waarschuwingen bij 80% drempelwaarde.
+
+![Centrale Log Analytics Workspace](docs/screenshots/33-fase5-log-analytics-workspace.PNG)
+![Diagnostic Settings Koppeling](docs/screenshots/34-fase5-diagnostic-settings.PNG)
+![FinOps Maandelijks Budget Alert](docs/screenshots/35-fase5-finops-budget-alert.PNG)
