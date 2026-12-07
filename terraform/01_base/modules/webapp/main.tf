@@ -9,7 +9,7 @@ resource "azurerm_service_plan" "wlcs_plan" {
   provider            = azurerm.dev
   name                = "asp-wlcs-logistics-dev-001"
   resource_group_name = var.dev_resource_group_name
-  location            = "westeurope"
+  location            = "belgiumcentral"
   os_type             = "Linux"
   sku_name            = "B1"
 
@@ -25,7 +25,7 @@ resource "azurerm_linux_web_app" "wlcs_portal" {
   provider                      = azurerm.dev
   name                          = "app-wlcs-portaal-dev-${random_string.webapp_unique.result}"
   resource_group_name           = var.dev_resource_group_name
-  location                      = "westeurope"
+  location                      = "belgiumcentral"
   service_plan_id               = azurerm_service_plan.wlcs_plan.id
   https_only                    = true
   public_network_access_enabled = false
