@@ -67,6 +67,7 @@ resource "azapi_resource" "kmo_db" {
 # 4. PRIVATE DNS ZONES & LINKS FOR SQL
 # =========================================================================
 resource "azurerm_private_dns_zone" "sql_dns_zone" {
+  provider            = azurerm.dev
   name                = "privatelink.database.windows.net"
   resource_group_name = var.dev_resource_group_name
   tags = {
@@ -77,6 +78,7 @@ resource "azurerm_private_dns_zone" "sql_dns_zone" {
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "sql_dns_link" {
+  provider            = azurerm.dev
   name                = "link-sql-dns-to-spoke-vnet"
   private_dns_zone_id = azurerm_private_dns_zone.sql_dns_zone.id
   virtual_network_id  = var.spoke_vnet_id
