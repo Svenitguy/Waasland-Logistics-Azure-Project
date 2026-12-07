@@ -1,16 +1,15 @@
-# Unieke suffix voor de wereldwijd unieke *.azurewebsites.net URL
 resource "random_string" "webapp_unique" {
   length  = 5
   special = false
   upper   = false
 }
 
-# 1. App Service Plan (Linux B1 - Basic ondersteunt VNet Integration & Private Endpoints)
+# 1. App Service Plan (Linux B1 in West Europe waar wel B1-quotum is: 0 of 30)
 resource "azurerm_service_plan" "wlcs_plan" {
   provider            = azurerm.dev
   name                = "asp-wlcs-logistics-dev-001"
   resource_group_name = var.dev_resource_group_name
-  location            = var.location
+  location            = "westeurope"
   os_type             = "Linux"
   sku_name            = "B1"
 
@@ -21,26 +20,23 @@ resource "azurerm_service_plan" "wlcs_plan" {
   }
 }
 
-# 2. Het Logistieke Webportaal (Zero-Trust: publieke toegang uit + VNet Integration)
+# 2. Het Logistieke Webportaal (Zero-Trust: publieke toegang uit + Cross-Region Private Endpoint)
 resource "azurerm_linux_web_app" "wlcs_portal" {
   provider                      = azurerm.dev
   name                          = "app-wlcs-portaal-dev-${random_string.webapp_unique.result}"
   resource_group_name           = var.dev_resource_group_name
-  location                      = var.location
+  location                      = "westeurope"
   service_plan_id               = azurerm_service_plan.wlcs_plan.id
   https_only                    = true
   public_network_access_enabled = false
-  virtual_network_subnet_id     = var.web_subnet_id
 
-  # Schakel System-Assigned Managed Identity in (geen wachtwoorden nodig voor Key Vault!)
   identity {
     type = "SystemAssigned"
   }
 
   site_config {
-    always_on              = false
-    minimum_tls_version    = "1.2"
-    vnet_route_all_enabled = true
+    always_on           = false
+    minimum_tls_version = "1.2"
     application_stack {
       python_version = "3.11"
     }
@@ -59,7 +55,7 @@ resource "azurerm_linux_web_app" "wlcs_portal" {
   }
 }
 
-# 3. Private DNS Zone & Private Endpoint zodat alleen ons eigen netwerk bij het portaal kan
+# 3. Private DNS Zone & Private Endpoint in North Europe (bij het Spoke VNet)
 resource "azurerm_private_dns_zone" "webapp_dns" {
   provider            = azurerm.dev
   name                = "privatelink.azurewebsites.net"
