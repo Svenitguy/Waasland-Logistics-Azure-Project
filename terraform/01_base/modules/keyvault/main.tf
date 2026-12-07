@@ -25,6 +25,7 @@ resource "azurerm_key_vault" "kv" {
   tags = {
     Environment = "Dev"
     Project     = "WLCS-Logistics"
+    Owner       = "sys-admins"
   }
 }
 
@@ -33,6 +34,12 @@ resource "azurerm_private_dns_zone" "kv_dns" {
   provider            = azurerm.dev
   name                = "privatelink.vaultcore.azure.net"
   resource_group_name = var.dev_resource_group_name
+
+  tags = {
+    Environment = "Dev"
+    Project     = "WLCS-Logistics"
+    Owner       = "sys-admins"
+  }
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "kv_dns_link" {
@@ -40,6 +47,12 @@ resource "azurerm_private_dns_zone_virtual_network_link" "kv_dns_link" {
   name                = "link-kv-dns-to-spoke"
   private_dns_zone_id = azurerm_private_dns_zone.kv_dns.id
   virtual_network_id  = var.spoke_vnet_id
+
+  tags = {
+    Environment = "Dev"
+    Project     = "WLCS-Logistics"
+    Owner       = "sys-admins"
+  }
 }
 
 # Private Endpoint in het Applicatiesubnet
@@ -60,5 +73,11 @@ resource "azurerm_private_endpoint" "kv_pe" {
   private_dns_zone_group {
     name                 = "dns-group-kv"
     private_dns_zone_ids = [azurerm_private_dns_zone.kv_dns.id]
+  }
+
+  tags = {
+    Environment = "Dev"
+    Project     = "WLCS-Logistics"
+    Owner       = "sys-admins"
   }
 }
