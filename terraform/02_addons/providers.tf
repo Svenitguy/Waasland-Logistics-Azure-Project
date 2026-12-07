@@ -23,16 +23,18 @@ terraform {
 # Standaard provider voor de Centrale Hub (Bastion, Hub RG)
 provider "azurerm" {
   features {}
-  use_oidc        = true
-  subscription_id = var.subscription_id_platform
+  use_oidc                        = true
+  subscription_id                 = var.subscription_id_platform
+  resource_provider_registrations = "core"
 }
 
-# NIEUW: Specifieke provider-alias voor de Dev Workload (waar de VM komt)
+# Specifieke provider-alias voor de Dev Workload (waar de VM komt)
 provider "azurerm" {
   alias = "dev"
   features {}
-  use_oidc        = true
-  subscription_id = var.subscription_id_dev
+  use_oidc                        = true
+  subscription_id                 = var.subscription_id_dev
+  resource_provider_registrations = "core"
 }
 
 # VARIABLES
