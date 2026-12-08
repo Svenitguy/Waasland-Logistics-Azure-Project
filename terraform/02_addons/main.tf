@@ -91,7 +91,7 @@ resource "azurerm_windows_virtual_machine" "mgmt_vm" {
   name                = "vm-wlcs-mgmt01"
   resource_group_name = local.dev_rg_name
   location            = local.location
-  size                = "Standard_B2s" # 2 vCPU, 4 GB RAM
+  size                = "Standard_B2ls_v2" # 2 vCPU, 4 GB RAM (beschikbaar in northeurope)
   admin_username      = "wlcsadmin"
   admin_password      = random_password.mgmt_vm_password.result
 
