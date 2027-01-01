@@ -60,7 +60,7 @@ resource "azurerm_consumption_budget_subscription" "dev_budget" {
   time_grain = "Monthly"
 
   time_period {
-    start_date = "2026-12-01T00:00:00Z"
+    start_date = "2027-01-01T00:00:00Z"
   }
 
   notification {

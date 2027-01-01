@@ -43,6 +43,9 @@ obj/
 .azure-cli/
 .pscloud/
 
+# --- sandbox ---
+sandbox/
+
 # Verberg screenshots voor portfolio-beveiliging
 # docs/screenshots/
 
