@@ -141,8 +141,8 @@ Elke commit ondergaat een automatische kwetsbaarheidsscan op de IaC-code met **T
 ## 🖥️ Fase 4: Compute, Azure Bastion & Intern Logistiek Webportaal
 In deze fase is de applicatie- en beheerlaag gerealiseerd volgens het **Zero Trust**-principe (geen publieke IP-adressen op servers of webapplicaties):
 
-* **On-Demand Azure Bastion & Windows Jumpbox (`02_addons`):** Een geïsoleerde beheerserver (`vm-wlcs-mgmt01`) in het applicatiesubnet, uitsluitend bereikbaar via Azure Bastion.
-* **Intern Logistiek Webportaal (`modules/webapp`):** Een Python/Flask webapplicatie op Azure App Service (`B1`) met **VNet Integration** (`snet-logistics-web-dev`), **System-Assigned Managed Identity** en een **Private Endpoint** (`privatelink.azurewebsites.net`).
+* **On-Demand Azure Bastion & Windows Jumpbox (`02_addons`):** Een geïsoleerde beheerserver (`vm-wlcs-mgmt01`) zonder publiek IP-adres. Vanwege regionale VM-capaciteitsrestricties in `northeurope` is de Jumpbox dynamisch uitgeweken naar een beheersubnet in **`belgiumcentral` (Brussel)**, verbonden via **Cross-Region VNet Peering** met zowel de Centrale Hub (Azure Bastion) als de Workload Spoke.
+* **Intern Logistiek Webportaal (`modules/webapp`):** Een Python/Flask webapplicatie op Azure App Service (`B1` in `belgiumcentral`) met **System-Assigned Managed Identity** en een **Private Endpoint** (`privatelink.azurewebsites.net`, IP `10.1.2.6`), zodat het portaal uitsluitend intern via het bedrijfsnetwerk bereikbaar is.
 
 ![Azure Bastion & Jumpbox VM](docs/screenshots/29-fase4-jumpbox-vm-overview.PNG)
 ![Bastion Remote Desktop Sessie](docs/screenshots/30-fase4-bastion-rdp-session.PNG)
